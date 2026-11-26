@@ -1,0 +1,5 @@
+/target
+/.cargo/config.toml
+Cargo.lock
+*.landrop.part
+*.landrop.state

@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LAN Drop</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --rail: #0f1218;
+    --surface: #141821;
+    --surface-raised: #191f2b;
+    --input: #0c0f15;
+    --border: #212736;
+    --border-hover: #2f384d;
+    --focus: #3b82f6;
+    --text: #eef2f7;
+    --text-2: #a8b2c5;
+    --muted: #6e788d;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-soft: rgba(59, 130, 246, 0.12);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.12);
+    --warn: #eab308;
+    --warn-soft: rgba(234, 179, 8, 0.12);
+    --err: #ef4444;
+    --err-soft: rgba(239, 68, 68, 0.12);
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+    display: grid;
+    grid-template-columns: 224px 1fr;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #232a3a; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #333d54; }
+
+  /* Navigation Rail */
+  nav {
+    background: var(--rail);
+    border-right: 1px solid var(--border);
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-host {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+
+  .nav-btn:hover {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+  }
+
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .nav-btn.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+
+  .nav-footer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex-shrink: 0;
+  }
+
+  /* Main Workspace */
+  .main-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 54px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--rail);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .page-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .toast {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: var(--warn-soft);
+    border: 1px solid rgba(234, 179, 8, 0.25);
+    color: #fde047;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .toast.show { display: inline-flex; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .view {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 1080px;
+  }
+  .view.active { display: flex; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    transition: border-color 0.14s ease;
+  }
+  .card:hover { border-color: var(--border-hover); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .meta { font-size: 12px; color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:active { transform: scale(0.985); }
+
+  button.sec {
+    background: var(--surface-raised);
+    border-color: var(--border);
+    color: var(--text-2);
+  }
+  button.sec:hover {
+    background: #202736;
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  button.danger {
+    background: var(--err-soft);
+    border-color: rgba(239, 68, 68, 0.25);
+    color: #f87171;
+  }
+  button.danger:hover { background: rgba(239, 68, 68, 0.22); }
+
+  button.sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  /* Inputs */
+  input[type="text"],
+  input[type="number"],
+  input:not([type]),
+  select {
+    height: 34px;
+    width: 100%;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  input:focus, select:focus {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  }
+
+  /* Toggle Switch */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider { position: absolute; inset: 0; background: #262e40; border-radius: 99px; transition: background 0.16s ease; }
+  .slider::before {
+    content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: transform 0.16s ease;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .b-ok { color: #4ade80; background: var(--ok-soft); }
+  .b-off { color: var(--muted); background: rgba(255, 255, 255, 0.05); }
+  .b-send { color: #60a5fa; background: var(--accent-soft); }
+  .b-warn { color: #facc15; background: var(--warn-soft); }
+  .b-err { color: #f87171; background: var(--err-soft); }
+
+  /* Dropzone */
+  .dropzone {
+    border: 1.5px dashed #2b354b;
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    transition: border-color 0.15s ease;
+  }
+  .dropzone:hover { border-color: var(--accent); }
+
+  .drop-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+
+  .send-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+  .chip { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; font-size: 11.5px; color: var(--text-2); }
+
+  /* QR Card */
+  .qr-wrap {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--input);
+    border: 1px solid var(--border);
+  }
+  .qr-box {
+    width: 140px;
+    height: 140px;
+    border-radius: 8px;
+    background: #fff;
+    padding: 6px;
+    flex-shrink: 0;
+  }
+  .qr-box svg { width: 100%; height: 100%; display: block; }
+  .pin-big { font-size: 24px; font-weight: 800; letter-spacing: 0.18em; color: #fff; margin: 2px 0; }
+
+  /* Progress & Telemetry */
+  .bar-bg { width: 100%; height: 6px; background: var(--input); border-radius: 99px; overflow: hidden; margin: 10px 0 8px; }
+  .bar-fill { height: 100%; background: var(--accent); transition: width 0.16s ease; }
+  .bar-fill.done { background: var(--ok); }
+  .tele { display: grid; grid-template-columns: repeat(3, 1fr) 92px; gap: 12px; align-items: center; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 10px; }
+  .tele-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .tele-val { font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+<nav>
+  <div>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/><path d="M12 3v7"/><path d="m9 7 3-4 3 4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">LAN Drop</div>
+        <div class="brand-host" id="navHost">--</div>
+      </div>
+    </div>
+
+    <div class="nav-list">
+      <button class="nav-btn active" onclick="switchTab('transfers', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Transfers
+      </button>
+      <button class="nav-btn" onclick="switchTab('devices', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Devices &amp; Pairing
+      </button>
+      <button class="nav-btn" onclick="switchTab('network', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Network &amp; Speed
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-footer">
+    <div class="status-line"><span class="dot"></span><span id="navPort">Port --</span></div>
+    <div class="mono" id="navFp">FP: --</div>
+    <div id="navMode">AEAD ChaCha20</div>
+  </div>
+</nav>
+
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Transfers</div>
+    <div class="topbar-right">
+      <div class="toast" id="toastBox"><span id="banner"></span></div>
+      <button class="sec sm" onclick="pickDest()" id="destBtn">Save to: --</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- TAB 1: TRANSFERS -->
+    <div id="view-transfers" class="view active">
+      <div class="dropzone">
+        <div class="drop-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:600;">Drop files or folders here</div>
+          <div class="meta" style="margin-top:2px;">Select a trusted peer and transfer over LAN, Wi-Fi, or simultaneous Multipath.</div>
+        </div>
+        <div class="send-bar">
+          <select id="targetSelect" style="max-width:250px;" onchange="onSelectTarget()"></select>
+          <input id="multipathAddr" placeholder="Secondary Multipath IP:Port (optional)" style="max-width:250px;" />
+          <button onclick="sendFilesSelected()">Send Files</button>
+          <button class="sec" onclick="sendFolderSelected()">Send Folder</button>
+        </div>
+        <div id="droppedBox"></div>
+      </div>
+
+      <div>
+        <div class="card-header">
+          <h3 class="section-label">Transfer Queue (<span id="transfersCount">0</span>)</h3>
+        </div>
+        <div id="transfersList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DEVICES, PAIRING, WI-FI DIRECT & WEB SHARE -->
+    <div id="view-devices" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="section-label">Device Pairing (PIN &amp; QR)</h3>
+            <button class="sm" onclick="startPairing()">Generate PIN &amp; QR</button>
+          </div>
+          <div id="pairingOut"></div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+            <div class="field">
+              <label class="field-label">Peer Address</label>
+              <input id="pairAddr" placeholder="192.168.1.25:48231" />
+            </div>
+            <div class="field">
+              <label class="field-label">6-Digit PIN</label>
+              <div class="row" style="flex-wrap:nowrap;">
+                <input id="pairPin" placeholder="000000" maxlength="6" />
+                <button onclick="pairManual()" style="flex-shrink:0;">Pair</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Or Pairing URI</label>
+              <div class="row" style="flex-wrap:nowrap;">
+                <input id="pairUri" placeholder="landrop://pair?..." />
+                <button class="sec" onclick="pairUri()" style="flex-shrink:0;">Connect</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="section-label">Wi-Fi Direct / P2P Hotspot</h3>
+          </div>
+          <div class="meta" style="margin-bottom:12px;">Create a direct router-less Wi-Fi network between devices with an access QR code.</div>
+          <div class="row" style="justify-content:flex-start;">
+            <button onclick="startWifiDirect()">Start P2P Hotspot</button>
+            <button class="sec" onclick="stopWifiDirect()">Stop</button>
+          </div>
+          <div id="hotspotOut"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-label">Browser Share (No App Required)</h3>
+        </div>
+        <div class="meta" style="margin-bottom:12px;">Send and receive files from any phone or computer using only a web browser by scanning the QR code.</div>
+        <div class="row" style="justify-content:flex-start;">
+          <button onclick="startWebShare()">Start Web Portal</button>
+          <button class="sec" onclick="stopWebShare()">Stop</button>
+          <button class="sec" onclick="addWebFiles()">Share Files for Download</button>
+          <button class="sec" onclick="clearWebFiles()">Clear List</button>
+        </div>
+        <div id="webShareOut"></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card-header"><h3 class="section-label">Trusted Devices (<span id="trustedCount">0</span>)</h3></div>
+          <div id="trustedList"></div>
+        </div>
+        <div>
+          <div class="card-header"><h3 class="section-label">Discovered on LAN (<span id="discCount">0</span>)</h3></div>
+          <div id="discoveredList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: NETWORK & SPEED -->
+    <div id="view-network" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3 class="section-label">Transport Engine</h3></div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="field">
+              <label class="field-label">Transport Mode</label>
+              <select id="transportMode" onchange="saveSettings()">
+                <option value="EncryptedAead">Encrypted ChaCha20-Poly1305 + SHA-256 (Recommended on Wi-Fi)</option>
+                <option value="ZeroCopyFastPath">Zero-Copy Kernel sendfile (Max 10GbE+ Throughput)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Parallel Streams (Multipath / Multi-Stream)</label>
+              <input id="maxStreams" type="number" min="1" max="32" value="8" onchange="saveSettings()" />
+            </div>
+            <div class="field">
+              <label class="field-label">File Conflict Policy</label>
+              <select id="conflictPolicy" onchange="saveSettings()">
+                <option value="AutoRename">Auto-Rename</option>
+                <option value="Overwrite">Overwrite</option>
+                <option value="Skip">Skip Existing</option>
+              </select>
+            </div>
+            <div>
+              <label class="switch-row">
+                <span>Accept transfers from trusted devices only</span>
+                <span class="switch"><input type="checkbox" id="trustedOnly" onchange="saveSettings()" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <span>Adaptive zstd compression (compressible files only)</span>
+                <span class="switch"><input type="checkbox" id="compress" onchange="saveSettings()" /><span class="slider"></span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="section-label">Active Local Interfaces (Multipath)</h3></div>
+          <div class="meta" style="margin-bottom:10px;">IP addresses where this host listens simultaneously across Ethernet, Wi-Fi, and Hotspot:</div>
+          <div id="localIpsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedPeer = null;
+const speedHistory = new Map();
+let lastTrustedJson = '';
+let lastDiscJson = '';
+let lastLocalIpsJson = '';
+let lastHotspotJson = '';
+let lastWebShareJson = '';
+let lastDroppedJson = '';
+let lastTransfersJson = '';
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtBytes(b) {
+  if (b >= 1e9) return (b / 1073741824).toFixed(2) + ' GB';
+  if (b >= 1e6) return (b / 1048576).toFixed(2) + ' MB';
+  if (b >= 1e3) return (b / 1024).toFixed(1) + ' KB';
+  return b + ' B';
+}
+function fmtSpeed(bps) {
+  const mbs = bps / 1048576;
+  const gbps = (bps * 8) / 1e9;
+  return gbps >= 1 ? `${mbs.toFixed(1)} MB/s (${gbps.toFixed(2)} Gbps)` : `${mbs.toFixed(1)} MB/s (${((bps*8)/1e6).toFixed(0)} Mbps)`;
+}
+function buildSparkline(id, speed) {
+  let hist = speedHistory.get(id) || [];
+  hist.push(speed);
+  if (hist.length > 24) hist.shift();
+  speedHistory.set(id, hist);
+  const max = Math.max(1, ...hist);
+  const w = 90, h = 24;
+  const pts = hist.map((v, i) => `${(hist.length === 1 ? w : (i / (hist.length - 1)) * w).toFixed(1)},${(h - (v / max) * (h - 4) - 2).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${pts}" /></svg>`;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  const titles = { transfers: 'Transfers', devices: 'Devices & Pairing', network: 'Network & Speed' };
+  document.getElementById('pageTitle').textContent = titles[name];
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) } : {});
+  return res.json();
+}
+
+function onSelectTarget() {
+  const sel = document.getElementById('targetSelect');
+  const opt = sel.options[sel.selectedIndex];
+  selectedPeer = opt && opt.value ? { id: opt.value, addr: opt.dataset.addr, name: opt.dataset.name } : null;
+}
+
+async function refresh() {
+  try {
+    const s = await api('/api/state');
+    document.getElementById('navHost').textContent = s.hostname;
+    document.getElementById('navPort').textContent = `Port ${s.port}`;
+    document.getElementById('navFp').textContent = `FP: ${s.fingerprint}`;
+    document.getElementById('navMode').textContent = s.transport_mode === 'ZeroCopyFastPath' ? 'Zero-Copy sendfile' : 'AEAD ChaCha20';
+
+    const toast = document.getElementById('toastBox');
+    if (s.banner) {
+      document.getElementById('banner').textContent = s.banner;
+      toast.classList.add('show');
+    } else {
+      toast.classList.remove('show');
+    }
+
+    const shortDir = s.download_dir.split('/').slice(-2).join('/') || s.download_dir;
+    const destBtn = document.getElementById('destBtn');
+    destBtn.title = s.download_dir;
+    destBtn.textContent = `Save to: ${shortDir}`;
+
+    if (document.activeElement.id !== 'maxStreams') document.getElementById('maxStreams').value = s.max_concurrent_streams;
+    document.getElementById('trustedOnly').checked = s.trusted_only;
+    document.getElementById('conflictPolicy').value = s.conflict_policy;
+    document.getElementById('compress').checked = s.compression === 'FastAdaptive';
+    document.getElementById('transportMode').value = s.transport_mode;
+
+    const localIpsJson = JSON.stringify(s.local_ips) + s.port;
+    if (localIpsJson !== lastLocalIpsJson) {
+      lastLocalIpsJson = localIpsJson;
+      document.getElementById('localIpsList').innerHTML = s.local_ips.map(x =>
+        `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-2);">${esc(x.interface)}</span><div class="row" style="gap:8px;"><span class="mono">${esc(x.ip)}:${s.port}</span><button class="sec sm" onclick="copyText('${esc(x.ip)}:${s.port}', this)">Copy</button></div></div>`
+      ).join('') || '<div class="meta">No active network interfaces detected.</div>';
+    }
+
+    const hotspotJson = JSON.stringify(s.hotspot) + s.port;
+    if (hotspotJson !== lastHotspotJson) {
+      lastHotspotJson = hotspotJson;
+      const hsEl = document.getElementById('hotspotOut');
+      if (s.hotspot) {
+        hsEl.innerHTML = `<div class="qr-wrap">
+          <div class="qr-box">${s.hotspot.wifi_qr_svg || ''}</div>
+          <div style="min-width:0;flex:1;">
+            <div class="row"><span><strong>SSID:</strong> <span class="mono">${esc(s.hotspot.ssid)}</span></span><button class="sec sm" onclick="copyText('${esc(s.hotspot.ssid)}', this)">Copy</button></div>
+            <div class="row" style="margin-top:6px;"><span><strong>Password:</strong> <span class="mono">${esc(s.hotspot.password)}</span></span><button class="sec sm" onclick="copyText('${esc(s.hotspot.password)}', this)">Copy</button></div>
+            <div class="meta mono" style="margin-top:6px;">Gateway IP: ${esc(s.hotspot.gateway_ip)}:${s.port}</div>
+          </div>
+        </div>`;
+      } else {
+        hsEl.innerHTML = '';
+      }
+    }
+
+    const webShareJson = JSON.stringify(s.web_share);
+    if (webShareJson !== lastWebShareJson) {
+      lastWebShareJson = webShareJson;
+      const wsEl = document.getElementById('webShareOut');
+      if (s.web_share && s.web_share.active) {
+        const filesHtml = s.web_share.shared_files.length
+          ? `<div class="meta" style="margin-top:8px;">Shared files: ${s.web_share.shared_files.map(esc).join(', ')}</div>`
+          : `<div class="meta" style="margin-top:8px;">No outgoing files shared (browser upload active).</div>`;
+        wsEl.innerHTML = `<div class="qr-wrap">
+          <div class="qr-box">${s.web_share.qr_svg || ''}</div>
+          <div style="min-width:0;flex:1;">
+            <div class="meta">Web Portal PIN</div>
+            <div class="row">
+              <div class="pin-big mono">${esc(s.web_share.token)}</div>
+              <button class="sec sm" onclick="copyText('${esc(s.web_share.token)}', this)">Copy PIN</button>
+            </div>
+            <div class="row" style="margin-top:6px;flex-wrap:nowrap;">
+              <div class="meta mono" style="font-size:11px;word-break:break-all;">${esc(s.web_share.url)}</div>
+              <button class="sec sm" style="flex-shrink:0;" onclick="copyText('${esc(s.web_share.url)}', this)">Copy Link</button>
+            </div>
+            ${filesHtml}
+          </div>
+        </div>`;
+      } else {
+        wsEl.innerHTML = '';
+      }
+    }
+
+    document.getElementById('trustedCount').textContent = s.trusted.length;
+    const tJson = JSON.stringify(s.trusted) + (selectedPeer ? selectedPeer.id : '');
+    if (tJson !== lastTrustedJson) {
+      lastTrustedJson = tJson;
+      const sel = document.getElementById('targetSelect');
+      const curId = selectedPeer ? selectedPeer.id : '';
+      sel.innerHTML = '<option value="">Select trusted device...</option>' + s.trusted.map(d => {
+        const addr = d.online_addr || d.last_addr || '';
+        return `<option value="${esc(d.device_id)}" data-addr="${esc(addr)}" data-name="${esc(d.hostname)}" ${curId === d.device_id ? 'selected' : ''}>${esc(d.hostname)} (${d.online ? 'Online' : 'Offline'})</option>`;
+      }).join('');
+      onSelectTarget();
+
+      document.getElementById('trustedList').innerHTML = s.trusted.length ? s.trusted.map(d => {
+        const addr = d.online_addr || d.last_addr || '';
+        return `<div class="card" style="margin-bottom:10px;">
+          <div class="row">
+            <strong>${esc(d.hostname)} <span class="meta">(${esc(d.device_type)})</span></strong>
+            <span class="badge ${d.online ? 'b-ok' : 'b-off'}">${d.online ? 'Online' : 'Offline'}</span>
+          </div>
+          <div class="meta mono" style="margin-top:4px;">${esc(addr || 'Address unknown')}</div>
+          <div class="row" style="justify-content:flex-start;margin-top:10px;">
+            <button class="danger sm" onclick="revoke('${esc(d.device_id)}')">Revoke</button>
+          </div>
+        </div>`;
+      }).join('') : '<div class="empty-state">No paired devices yet.</div>';
+    }
+
+    document.getElementById('discCount').textContent = s.discovered.length;
+    const dJson = JSON.stringify(s.discovered);
+    if (dJson !== lastDiscJson) {
+      lastDiscJson = dJson;
+      document.getElementById('discoveredList').innerHTML = s.discovered.length ? s.discovered.map(p => `<div class="card" style="margin-bottom:10px;">
+        <div class="row"><strong>${esc(p.hostname)}</strong><span class="meta">${esc(p.device_type)}</span></div>
+        <div class="meta mono" style="margin-top:4px;">${esc(p.addr)}</div>
+        <button class="sec sm" style="margin-top:10px;" onclick="document.getElementById('pairAddr').value='${esc(p.addr)}'">Use for Pairing</button>
+      </div>`).join('') : '<div class="empty-state">Listening for peers on the local network...</div>';
+    }
+
+    const droppedJson = JSON.stringify(s.dropped_paths) + (selectedPeer ? selectedPeer.id : '');
+    if (droppedJson !== lastDroppedJson) {
+      lastDroppedJson = droppedJson;
+      const dropEl = document.getElementById('droppedBox');
+      if (s.dropped_paths && s.dropped_paths.length) {
+        const chips = s.dropped_paths.map(p => `<span class="chip mono">${esc(p.split('/').pop() || p)}</span>`).join('');
+        const btn = selectedPeer
+          ? `<button class="sm" onclick="sendDropped()">Send (${s.dropped_paths.length}) to ${esc(selectedPeer.name)}</button>`
+          : `<span class="meta" style="color:var(--accent);">Select a trusted device above</span>`;
+        dropEl.innerHTML = `<div class="chips">${chips}</div><div class="row" style="justify-content:center;margin-top:10px;">${btn}<button class="sec sm" onclick="clearDropped()">Clear</button></div>`;
+      } else {
+        dropEl.innerHTML = '';
+      }
+    }
+
+    document.getElementById('transfersCount').textContent = s.transfers.length;
+    const transfersJson = JSON.stringify(s.transfers);
+    if (transfersJson !== lastTransfersJson) {
+      lastTransfersJson = transfersJson;
+      document.getElementById('transfersList').innerHTML = s.transfers.length ? s.transfers.map(t => {
+      const pct = t.total_bytes > 0 ? Math.min(100, (t.transferred_bytes / t.total_bytes) * 100) : 100;
+      const done = t.status === 'Completed';
+      let cls = t.direction === 'Sending' ? 'b-send' : 'b-ok';
+      if (t.status === 'Paused') cls = 'b-warn';
+      else if (t.status.startsWith('Failed') || t.status === 'Cancelled') cls = 'b-err';
+      let btns = '';
+      if (t.status === 'Transferring') btns = `<button class="sec sm" onclick="ctrl('${t.transfer_id}','pause')">Pause</button><button class="danger sm" onclick="ctrl('${t.transfer_id}','cancel')">Cancel</button>`;
+      else if (t.status === 'Paused') btns = `<button class="sm" onclick="ctrl('${t.transfer_id}','resume')">Resume</button><button class="danger sm" onclick="ctrl('${t.transfer_id}','cancel')">Cancel</button>`;
+      else if (done && t.dest_dir) btns = `<button class="sec sm" onclick="openDir('${esc(t.dest_dir)}')">Open Folder</button>`;
+
+      return `<div class="card" style="margin-bottom:10px;">
+        <div class="row">
+          <div><strong>${t.direction === 'Sending' ? 'Sending to' : 'Receiving from'} ${esc(t.peer_name)}</strong> <span class="meta">&bull; ${t.total_files} file(s)</span></div>
+          <span class="badge ${cls}">${esc(t.status)}</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill ${done ? 'done' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="row meta mono"><span>${pct.toFixed(1)}%</span><span>${fmtBytes(t.transferred_bytes)} / ${fmtBytes(t.total_bytes)}</span></div>
+        <div class="tele">
+          <div><div class="tele-label">Speed</div><div class="tele-val mono">${fmtSpeed(t.speed_bps)}</div></div>
+          <div><div class="tele-label">Average</div><div class="tele-val mono">${fmtSpeed(t.avg_speed_bps)}</div></div>
+          <div><div class="tele-label">ETA</div><div class="tele-val mono">${t.eta_secs ?? 0}s</div></div>
+          <div>${buildSparkline(t.transfer_id, t.speed_bps)}</div>
+        </div>
+        ${btns ? `<div class="row" style="justify-content:flex-start;margin-top:10px;">${btns}</div>` : ''}
+      </div>`;
+    }).join('') : '<div class="empty-state">No active or recent transfers.</div>';
+    }
+  } catch (_) {}
+}
+
+async function saveSettings() {
+  await api('/api/settings', {
+    trusted_only: document.getElementById('trustedOnly').checked,
+    conflict_policy: document.getElementById('conflictPolicy').value,
+    compression: document.getElementById('compress').checked ? 'FastAdaptive' : 'Disabled',
+    transport_mode: document.getElementById('transportMode').value,
+    max_concurrent_streams: parseInt(document.getElementById('maxStreams').value || '8', 10)
+  });
+}
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  }
+}
+
+async function startPairing() {
+  const r = await api('/api/pair/start', {});
+  document.getElementById('pairingOut').innerHTML = `<div class="qr-wrap">
+    <div class="qr-box">${r.qr_svg || ''}</div>
+    <div style="min-width:0;flex:1;">
+      <div class="meta">PIN valid for 120s</div>
+      <div class="row">
+        <div class="pin-big mono">${esc(r.pin)}</div>
+        <button class="sec sm" onclick="copyText('${esc(r.pin)}', this)">Copy PIN</button>
+      </div>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap;">
+        <div class="meta mono" style="font-size:10.5px;word-break:break-all;">${esc(r.qr)}</div>
+        <button class="sec sm" style="flex-shrink:0;" onclick="copyText('${esc(r.qr)}', this)">Copy URI</button>
+      </div>
+    </div>
+  </div>`;
+}
+async function pairManual() { await api('/api/pair/connect', { addr: document.getElementById('pairAddr').value, pin: document.getElementById('pairPin').value }); }
+async function pairUri() { await api('/api/pair/uri', { uri: document.getElementById('pairUri').value }); }
+async function startWifiDirect() { await api('/api/wifi-direct/start', {}); }
+async function stopWifiDirect() { await api('/api/wifi-direct/stop', {}); }
+async function startWebShare() { await api('/api/web-share/start', {}); }
+async function stopWebShare() { await api('/api/web-share/stop', {}); }
+async function addWebFiles() { await api('/api/web-share/add-files', {}); }
+async function clearWebFiles() { await api('/api/web-share/clear-files', {}); }
+async function sendFilesSelected() {
+  if (!selectedPeer) return;
+  await api('/api/send-files', { peer_id: selectedPeer.id, addr: selectedPeer.addr, extra_addr: document.getElementById('multipathAddr').value });
+}
+async function sendFolderSelected() {
+  if (!selectedPeer) return;
+  await api('/api/send-folder', { peer_id: selectedPeer.id, addr: selectedPeer.addr, extra_addr: document.getElementById('multipathAddr').value });
+}
+async function sendDropped() {
+  if (!selectedPeer) return;
+  await api('/api/dropped/send', { peer_id: selectedPeer.id, addr: selectedPeer.addr, extra_addr: document.getElementById('multipathAddr').value });
+}
+async function clearDropped() { await api('/api/dropped/clear', {}); }
+async function revoke(device_id) { if (selectedPeer && selectedPeer.id === device_id) selectedPeer = null; await api('/api/revoke', { device_id }); }
+async function pickDest() { await api('/api/pick-dest', {}); }
+async function ctrl(id, action) { await api('/api/transfer/control', { id, action }); }
+async function openDir(path) { await api('/api/open-folder', { path }); }
+
+setInterval(refresh, 400);
+refresh();
+</script>
+</body>
+</html>
